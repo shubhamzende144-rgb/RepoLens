@@ -2,12 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
-const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace(/\/$/, '');
+const apiBase = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+let csrfToken = null;
 
 async function api(path, method = 'GET', body) {
+  const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) {
+    if (!csrfToken) throw new Error('Your session expired. Sign in again.');
+    headers['X-CSRF-Token'] = csrfToken;
+  }
   const response = await fetch(`${apiBase}${path}`, {
     method,
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    headers,
+    credentials: 'include',
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
@@ -17,11 +24,20 @@ async function api(path, method = 'GET', body) {
   } catch {
     throw new Error('The server returned an invalid response');
   }
-  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+  if (!response.ok) {
+    const error = new Error(data.error || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
 function App() {
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [repositories, setRepositories] = useState([]);
   const [repository, setRepository] = useState(null);
   const [url, setUrl] = useState('');
@@ -40,6 +56,14 @@ function App() {
     try {
       await action();
     } catch (requestError) {
+      if (requestError.status === 401) {
+        csrfToken = null;
+        setUser(null);
+        setAuthMode('login');
+        setRepositories([]);
+        setRepository(null);
+        setIssues([]);
+      }
       setError(requestError.message || 'The request could not be completed');
     } finally {
       setBusy(false);
@@ -59,8 +83,41 @@ function App() {
   };
 
   useEffect(() => {
-    run(async () => setRepositories(await api('/repos')));
+    let active = true;
+    api('/auth/me').then(async session => {
+      csrfToken = session.csrfToken;
+      if (!active) return;
+      setUser(session.user);
+      setRepositories(await api('/repos'));
+    }).catch(sessionError => {
+      if (active && sessionError.status !== 401) setError(sessionError.message);
+    }).finally(() => {
+      if (active) setAuthReady(true);
+    });
+    return () => { active = false; };
   }, []);
+
+  const submitAuth = event => {
+    event.preventDefault();
+    run(async () => {
+      const result = await api(`/auth/${authMode}`, 'POST', { email, password });
+      csrfToken = result.csrfToken;
+      setUser(result.user);
+      setPassword('');
+      setError('');
+      setRepositories(await api('/repos'));
+    });
+  };
+
+  const logout = () => run(async () => {
+    await api('/auth/logout', 'POST', {});
+    csrfToken = null;
+    setUser(null);
+    setRepositories([]);
+    setRepository(null);
+    setIssues([]);
+    setError('');
+  });
 
   const importRepository = event => {
     event.preventDefault();
@@ -95,11 +152,62 @@ function App() {
   );
   const activeIssues = issues.filter(issue => issue.status !== 'Resolved').length;
 
+  if (!authReady) {
+    return <main><p role="status">Checking your session…</p></main>;
+  }
+
+  if (!user) {
+    return (
+      <main className="auth-page">
+        <header className="topbar">
+          <strong className="brand">RepoLens <span>/ workspace</span></strong>
+          <span className="topbar__caption">Private, personal workspace</span>
+        </header>
+        <section className="intro" aria-labelledby="page-title">
+          <p className="eyebrow">REPOSITORY INTELLIGENCE</p>
+          <h1 id="page-title">{authMode === 'login' ? 'Welcome back.' : 'Create your workspace.'}</h1>
+          <p>Sign in to keep your repositories and issues private to your account.</p>
+        </section>
+        <form className="auth-form" onSubmit={submitAuth}>
+          <label htmlFor="account-email">Email</label>
+          <input id="account-email" autoComplete="email" required type="email" value={email} onChange={event => setEmail(event.target.value)} />
+          <label htmlFor="account-password">Password</label>
+          <input
+            id="account-password"
+            autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+            minLength={authMode === 'register' ? 12 : undefined}
+            required
+            type="password"
+            value={password}
+            onChange={event => setPassword(event.target.value)}
+          />
+          {error && <p className="error" role="alert">{error}</p>}
+          <button disabled={busy} type="submit">{busy ? 'Working…' : authMode === 'login' ? 'Sign in' : 'Create account'}</button>
+          <button
+            className="button-secondary"
+            disabled={busy}
+            onClick={() => {
+              setAuthMode(authMode === 'login' ? 'register' : 'login');
+              setError('');
+            }}
+            type="button"
+          >
+            {authMode === 'login' ? 'Create an account' : 'I already have an account'}
+          </button>
+          {authMode === 'register' && <small>Use a password of at least 12 characters.</small>}
+        </form>
+      </main>
+    );
+  }
+
   return (
     <main>
       <header className="topbar">
         <strong className="brand">RepoLens <span>/ workspace</span></strong>
-        <span className="topbar__caption">Repository intelligence</span>
+        <div className="account-actions">
+          <span className="topbar__caption">{user.email}</span>
+          <button className="button-secondary" disabled={busy} onClick={logout} type="button">Sign out</button>
+        </div>
       </header>
 
       <section className="intro" aria-labelledby="page-title">

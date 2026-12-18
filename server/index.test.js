@@ -1,6 +1,11 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import app from './index.js';
+
+process.env.SESSION_SECRET ||= 'unit-test-session-secret-with-more-than-32-bytes';
+const [{ default: app }, { createSession }] = await Promise.all([
+  import('./index.js'),
+  import('./auth.js'),
+]);
 
 let server;
 let baseUrl;
@@ -26,6 +31,31 @@ async function request(path, method = 'GET', body) {
   });
   return { response, data: await response.json() };
 }
+
+test('repository list requires authentication', async () => {
+  const { response, data } = await request('/api/repos');
+  assert.equal(response.status, 401);
+  assert.equal(data.error, 'Authentication required');
+});
+
+test('authenticated session logout requires a matching CSRF token', async () => {
+  const { token, csrf } = createSession('0123456789abcdef01234567');
+  const withoutCsrf = await fetch(`${baseUrl}/api/auth/logout`, {
+    method: 'POST',
+    headers: { Cookie: `repolens_session=${encodeURIComponent(token)}` },
+  });
+  assert.equal(withoutCsrf.status, 403);
+
+  const withCsrf = await fetch(`${baseUrl}/api/auth/logout`, {
+    method: 'POST',
+    headers: {
+      Cookie: `repolens_session=${encodeURIComponent(token)}`,
+      'X-CSRF-Token': csrf,
+    },
+  });
+  assert.equal(withCsrf.status, 200);
+  assert.match(withCsrf.headers.get('set-cookie'), /Max-Age=0/);
+});
 
 test('health reports that the database is unavailable before connecting', async () => {
   const { response, data } = await request('/api/health');

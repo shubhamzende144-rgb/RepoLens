@@ -1,1 +1,1 @@
-{"name":"repolens-api","type":"module","scripts":{"start":"node index.js","test":"node --test"},"dependencies":{"express":"^4.21.2","mongoose":"^9.13.6","cors":"^2.8.5","dotenv":"^16.4.7"},"overrides":{"mongodb":"7.9.1"}}
+{"name":"repolens-api","type":"module","scripts":{"start":"node index.js","test":"node --test"},"dependencies":{"express":"^4.21.2","mongoose":"^9.13.6","cors":"^2.8.5","dotenv":"^16.4.7","express-rate-limit":"^7.5.0"},"overrides":{"mongodb":"7.9.1"}}
