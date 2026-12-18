@@ -1,14 +1,27 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
+import rateLimit from 'express-rate-limit';
 import 'dotenv/config';
 import { fileURLToPath } from 'node:url';
 import { isPublicRepository, parseRepo, summarize } from './analyze.js';
+import {
+  User,
+  createSession,
+  getAllowedOrigins,
+  hashPassword,
+  requireAuth,
+  requireCsrf,
+  requireTrustedOrigin,
+  sessionCookie,
+  sessionMiddleware,
+  validateProductionConfig,
+  verifyPassword,
+} from './auth.js';
 
 const app = express();
-const configuredOrigins = process.env.CLIENT_ORIGIN
-  ? process.env.CLIENT_ORIGIN.split(',').map(origin => origin.trim()).filter(Boolean)
-  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+const configuredOrigins = getAllowedOrigins();
 
 app.use(
   cors({
@@ -16,15 +29,39 @@ app.use(
       if (!origin || configuredOrigins.includes(origin)) return callback(null, true);
       return callback(Object.assign(new Error('Origin is not allowed'), { status: 403 }));
     },
+    credentials: true,
   }),
 );
 app.use(express.json({ limit: '32kb' }));
+app.use('/api', sessionMiddleware);
+app.use('/api', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'API rate limit reached; try again later' },
+}));
+const authRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Authentication rate limit reached; try again later' },
+});
+const importRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Repository import rate limit reached; try again later' },
+});
 
 const Repo = mongoose.model(
   'Repo',
   new mongoose.Schema(
     {
-      name: { type: String, unique: true },
+      owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+      name: { type: String, required: true },
       url: String,
       files: [String],
       checks: [{ name: String, present: Boolean }],
@@ -35,10 +72,12 @@ const Repo = mongoose.model(
     { timestamps: true },
   ),
 );
+Repo.schema.index({ owner: 1, name: 1 }, { unique: true });
 const Issue = mongoose.model(
   'Issue',
   new mongoose.Schema(
     {
+      owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
       repo: { type: mongoose.Schema.Types.ObjectId, required: true },
       title: { type: String, required: true, trim: true, maxlength: 200 },
       severity: { type: String, enum: ['Low', 'Medium', 'High'], default: 'Medium' },
@@ -51,6 +90,26 @@ const Issue = mongoose.model(
 const wrap = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const isObjectId = value => mongoose.Types.ObjectId.isValid(value);
 const isObjectBody = body => body !== null && typeof body === 'object' && !Array.isArray(body);
+
+function currentUser(req, res) {
+  let allowed = false;
+  requireAuth(req, res, () => {
+    req.userId = req.session.sub;
+    allowed = true;
+  });
+  return allowed ? req.userId : null;
+}
+
+function authorizeWrite(req, res) {
+  if (!currentUser(req, res)) return false;
+  let allowed = false;
+  requireTrustedOrigin(req, res, () => {
+    requireCsrf(req, res, () => {
+      allowed = true;
+    });
+  });
+  return allowed;
+}
 
 async function github(path) {
   let response;
@@ -83,15 +142,71 @@ app.get('/api/health', (req, res) => {
   res.status(connected ? 200 : 503).json({ ok: connected, database: connected ? 'connected' : 'unavailable' });
 });
 
+app.post('/api/auth/register', authRateLimit, requireTrustedOrigin, wrap(async (req, res) => {
+  if (!isObjectBody(req.body) || typeof req.body.email !== 'string' || typeof req.body.password !== 'string') {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
+  const email = req.body.email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: 'Enter a valid email address' });
+  }
+  if (req.body.password.length < 12 || req.body.password.length > 128) {
+    return res.status(400).json({ error: 'Password must be 12 to 128 characters' });
+  }
+  const credentials = await hashPassword(req.body.password);
+  let user;
+  try {
+    user = await User.create({ email, passwordHash: credentials.hash, passwordSalt: credentials.salt });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ error: 'An account with that email already exists' });
+    throw error;
+  }
+  const session = createSession(user._id);
+  res.setHeader('Set-Cookie', sessionCookie(session.token));
+  return res.status(201).json({ user: { id: String(user._id), email: user.email }, csrfToken: session.csrf });
+}));
+
+app.post('/api/auth/login', authRateLimit, requireTrustedOrigin, wrap(async (req, res) => {
+  if (!isObjectBody(req.body) || typeof req.body.email !== 'string' || typeof req.body.password !== 'string') {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
+  const email = req.body.email.trim().toLowerCase();
+  const user = await User.findOne({ email });
+  const valid = user
+    ? await verifyPassword(req.body.password, user.passwordSalt, user.passwordHash)
+    : false;
+  if (!valid) return res.status(401).json({ error: 'Email or password is incorrect' });
+  const session = createSession(user._id);
+  res.setHeader('Set-Cookie', sessionCookie(session.token));
+  return res.json({ user: { id: String(user._id), email: user.email }, csrfToken: session.csrf });
+}));
+
+app.get('/api/auth/me', wrap(async (req, res) => {
+  const userId = currentUser(req, res);
+  if (!userId) return;
+  const user = await User.findById(userId).select('email').lean();
+  if (!user) return res.status(401).json({ error: 'Authentication required' });
+  return res.json({ user: { id: String(user._id), email: user.email }, csrfToken: req.session.csrf });
+}));
+
+app.post('/api/auth/logout', requireTrustedOrigin, wrap(async (req, res) => {
+  if (!authorizeWrite(req, res)) return;
+  res.setHeader('Set-Cookie', sessionCookie('', true));
+  return res.json({ ok: true });
+}));
+
 app.get(
   '/api/repos',
   wrap(async (req, res) => {
-    res.json(await Repo.find().sort({ updatedAt: -1 }));
+    const userId = currentUser(req, res);
+    if (!userId) return;
+    res.json(await Repo.find({ owner: userId }).sort({ updatedAt: -1 }));
   }),
 );
 
 app.post(
   '/api/repos',
+  importRateLimit,
   wrap(async (req, res) => {
     if (!isObjectBody(req.body) || typeof req.body.url !== 'string') {
       return res.status(400).json({ error: 'A repository URL is required' });
@@ -104,6 +219,7 @@ app.post(
     } catch (error) {
       return res.status(400).json({ error: error.message });
     }
+    if (!authorizeWrite(req, res)) return;
 
     const path = `repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}`;
     const metadata = await github(path);
@@ -144,6 +260,7 @@ app.post(
     }
 
     const data = {
+      owner: req.userId,
       name: `${owner}/${repository}`,
       url: metadata.html_url,
       ...summary,
@@ -151,7 +268,7 @@ app.post(
       truncated: Boolean(tree.truncated),
       dependencies,
     };
-    const saved = await Repo.findOneAndUpdate({ name: data.name }, data, {
+    const saved = await Repo.findOneAndUpdate({ owner: req.userId, name: data.name }, data, {
       upsert: true,
       returnDocument: 'after',
       runValidators: true,
@@ -165,10 +282,12 @@ app.get(
   '/api/repos/:id/issues',
   wrap(async (req, res) => {
     if (!isObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid repository ID' });
-    if (!(await Repo.exists({ _id: req.params.id }))) {
+    const userId = currentUser(req, res);
+    if (!userId) return;
+    if (!(await Repo.exists({ _id: req.params.id, owner: userId }))) {
       return res.status(404).json({ error: 'Repository not found' });
     }
-    return res.json(await Issue.find({ repo: req.params.id }).sort({ createdAt: -1 }));
+    return res.json(await Issue.find({ repo: req.params.id, owner: userId }).sort({ createdAt: -1 }));
   }),
 );
 
@@ -185,11 +304,13 @@ app.post(
     if (req.body.severity !== undefined && !['Low', 'Medium', 'High'].includes(req.body.severity)) {
       return res.status(400).json({ error: 'Severity must be Low, Medium, or High' });
     }
-    if (!(await Repo.exists({ _id: req.params.id }))) {
+    if (!authorizeWrite(req, res)) return;
+    if (!(await Repo.exists({ _id: req.params.id, owner: req.userId }))) {
       return res.status(404).json({ error: 'Repository not found' });
     }
     return res.status(201).json(
       await Issue.create({
+        owner: req.userId,
         repo: req.params.id,
         title: req.body.title,
         severity: req.body.severity,
@@ -217,8 +338,9 @@ app.patch(
     ) {
       return res.status(400).json({ error: 'Issue update contains an invalid title, severity, or status' });
     }
+    if (!authorizeWrite(req, res)) return;
 
-    const issue = await Issue.findByIdAndUpdate(req.params.id, req.body, {
+    const issue = await Issue.findOneAndUpdate({ _id: req.params.id, owner: req.userId }, req.body, {
       returnDocument: 'after',
       runValidators: true,
     });
@@ -230,7 +352,8 @@ app.delete(
   '/api/issues/:id',
   wrap(async (req, res) => {
     if (!isObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid issue ID' });
-    const issue = await Issue.findByIdAndDelete(req.params.id);
+    if (!authorizeWrite(req, res)) return;
+    const issue = await Issue.findOneAndDelete({ _id: req.params.id, owner: req.userId });
     return issue ? res.json({ ok: true }) : res.status(404).json({ error: 'Issue not found' });
   }),
 );
@@ -249,11 +372,20 @@ app.use((error, req, res, next) => {
 
 export default app;
 
+export async function prepareDatabaseIndexes() {
+  const indexes = await Repo.collection.indexes();
+  const legacyUniqueName = indexes.find(index => index.name === 'name_1' && index.unique);
+  if (legacyUniqueName) await Repo.collection.dropIndex('name_1');
+  await Repo.collection.createIndex({ owner: 1, name: 1 }, { unique: true });
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
+    validateProductionConfig();
     await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/repolens');
+    await prepareDatabaseIndexes();
     const port = process.env.PORT || 4000;
-    const host = process.env.HOST || '127.0.0.1';
+    const host = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
     app.listen(port, host, () => {
       console.log(`RepoLens API listening on ${host}:${port}`);
     });
