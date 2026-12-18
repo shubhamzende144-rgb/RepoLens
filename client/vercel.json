@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://repolens-api.onrender.com/api/:path*"
+      "destination": "https://repolens-api-23b9.onrender.com/api/:path*"
     }
   ]
 }
