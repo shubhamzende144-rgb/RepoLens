@@ -115,6 +115,41 @@ main {
   font-size: 13px;
 }
 
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-page {
+  max-width: 760px;
+}
+
+.auth-form {
+  display: grid;
+  max-width: 440px;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid #e0e6f0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 5px 20px rgba(27, 44, 80, .035);
+}
+
+.auth-form label {
+  color: #35435c;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.auth-form .button-secondary {
+  margin-top: 2px;
+}
+
+.auth-form .error {
+  margin: 0;
+}
+
 .intro {
   padding: 42px 0 24px;
 }
@@ -592,6 +627,10 @@ aside .empty-state {
 
   .topbar__caption {
     font-size: 11px;
+  }
+
+  .account-actions {
+    gap: 7px;
   }
 
   .intro {
