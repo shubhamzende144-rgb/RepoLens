@@ -4,6 +4,9 @@
 and AI-use policy were not available in the repository; align this draft to
 those instructions before submission.
 
+- **Public repository:** <https://github.com/shubhamzende144-rgb/RepoLens>
+- **Live application:** <https://repolens-sable.vercel.app>
+
 ## Project
 
 RepoLens is a MERN workspace for exploring public GitHub repositories and
@@ -47,7 +50,9 @@ they are not production or Code0 screenshots.
 
 Prior Code0-assisted engineering activities are documented in
 [`code0-qa-assessment/developer-activities.md`](code0-qa-assessment/developer-activities.md)
-with references to existing task records, commits, source, and test artifacts.
+with references to existing task records, commits, source, tests, and a
+local session-history summary of the SameSite cookie regression. Complete
+verbatim prompts were not retained.
 The separate 30-case Code0 product QA package is preserved in
 [`code0-qa-assessment/`](code0-qa-assessment/); every case is **Blocked** because
 the Code0 usage allowance was reported exhausted before those tests could be

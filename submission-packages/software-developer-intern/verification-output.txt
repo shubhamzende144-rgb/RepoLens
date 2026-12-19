@@ -1,0 +1,110 @@
+RepoLens 1.0 assessment regression run
+UTC: 2026-12-19T00:14:10Z
+Node: v24.12.0
+
+== Backend tests: cd server && npm test ==
+
+> test
+> node --test
+
+✔ parses a GitHub repository URL and removes a .git suffix (2.003791ms)
+✔ parses valid repository URL https://github.com/a/b (0.137ms)
+✔ parses valid repository URL https://github.com/a/b/ (0.190333ms)
+✔ parses valid repository URL https://github.com/a/b.GIT (0.175916ms)
+✔ parses valid repository URL https://github.com/a_b/repo.name (0.466791ms)
+✔ rejects unsafe or non-repository URL: not a URL (0.456083ms)
+✔ rejects unsafe or non-repository URL: https://example.com/a/b (0.079875ms)
+✔ rejects unsafe or non-repository URL: http://github.com/a/b (0.050459ms)
+✔ rejects unsafe or non-repository URL: https://github.com:8443/a/b (0.096541ms)
+✔ rejects unsafe or non-repository URL: https://user@github.com/a/b (0.09975ms)
+✔ rejects unsafe or non-repository URL: https://github.com/a/b?tab=readme (0.092333ms)
+✔ rejects unsafe or non-repository URL: https://github.com/a/b#readme (0.086875ms)
+✔ rejects unsafe or non-repository URL: https://github.com/a/b/tree/main (0.061833ms)
+✔ rejects unsafe or non-repository URL: https://github.com/a/.git (0.06225ms)
+✔ rejects unsafe or non-repository URL: https://github.com/a (0.04175ms)
+✔ rejects unsafe or non-repository URL: https://github.com/a/b/c (0.037167ms)
+✔ rejects unsafe or non-repository URL: https://github.com/a%2Fb/c (0.066459ms)
+✔ rejects unsafe or non-repository URL: https://github.com//b (0.596125ms)
+✔ rejects unsafe or non-repository URL: https://github.com/acme//widget (0.063042ms)
+✔ rejects missing repository URL values (0.134458ms)
+✔ only treats explicitly public GitHub repository metadata as public (0.068375ms)
+✔ summarizes files only and detects expected repository markers (0.240708ms)
+✔ summarizes an empty repository without reporting markers (0.046916ms)
+✔ ignores malformed tree entries while keeping valid blob paths (0.057666ms)
+✔ detects README filenames case-insensitively (0.033542ms)
+✔ detects test directories and test file suffixes (0.032041ms)
+✔ does not count nested package manifests as root package.json (0.028458ms)
+✔ rejects an invalid GitHub file tree (0.039083ms)
+✔ password hashes use a per-password salt and verify without storing plaintext (129.682042ms)
+✔ session tokens are signed, expire, and carry a CSRF token (0.728209ms)
+✔ session cookie is HttpOnly, SameSite=Lax, and Secure in production (0.170333ms)
+✔ trusted-origin guard rejects untrusted or missing production origins (0.153541ms)
+✔ CSRF guard requires a constant-time matching token (0.128083ms)
+✔ production origin config accepts only exact HTTPS origins (0.542166ms)
+✔ live health endpoint confirms MongoDB connectivity (79.033459ms)
+✔ registration and login issue secure session cookies without returning password hashes (115.203583ms)
+✔ public GitHub import persists and supports issue CRUD (790.77125ms)
+✔ repository list requires authentication (31.565833ms)
+✔ authenticated session logout requires a matching CSRF token (3.635584ms)
+✔ health reports that the database is unavailable before connecting (1.574166ms)
+✔ repository import rejects missing and invalid URLs before calling GitHub (12.552416ms)
+✔ repository import rejects null request bodies (2.208166ms)
+✔ repository import rejects an array request bodies (1.056917ms)
+✔ repository import rejects a non-string URL request bodies (1.252625ms)
+✔ issue endpoints reject malformed identifiers before accessing MongoDB (6.150292ms)
+✔ issue creation rejects missing title without a database connection (0.840458ms)
+✔ issue creation rejects blank title without a database connection (1.140167ms)
+✔ issue creation rejects non-string title without a database connection (1.153042ms)
+✔ issue creation rejects title over 200 characters without a database connection (1.071708ms)
+✔ issue creation rejects unsupported severity without a database connection (1.0045ms)
+✔ issue update rejects empty update without a database connection (0.760125ms)
+✔ issue update rejects unknown update field without a database connection (0.623875ms)
+✔ issue update rejects blank title without a database connection (0.600209ms)
+✔ issue update rejects overlong title without a database connection (0.58375ms)
+✔ issue update rejects unsupported severity without a database connection (0.593208ms)
+✔ issue update rejects unsupported status without a database connection (0.539792ms)
+✔ issue update rejects array update without a database connection (0.728ms)
+✔ disallowed web origins receive a forbidden response (1.020167ms)
+✔ allowed local development origin passes CORS preflight (0.6445ms)
+✔ oversized JSON requests receive a 413 response (1.400791ms)
+ℹ tests 60
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1367.264
+
+== Frontend build: cd client && npm run build ==
+
+> build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 23 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.34 kB │ gzip:  0.25 kB
+dist/assets/index-C1AkrlnQ.css    7.71 kB │ gzip:  2.51 kB
+dist/assets/index-DlmR4DzO.js   234.71 kB │ gzip: 72.65 kB
+✓ built in 419ms
+
+== Playwright: cd client && npm run test:e2e ==
+
+> test:e2e
+> PLAYWRIGHT_BROWSERS_PATH=0 playwright test
+
+
+Running 1 test using 1 worker
+
+  ✓  1 e2e/workspace.spec.js:60:1 › desktop and mobile repository import and issue lifecycle (2.7s)
+
+  1 passed (4.4s)
+
+== Client dependency audit: cd client && npm audit ==
+found 0 vulnerabilities
+
+== Server dependency audit: cd server && npm audit ==
+found 0 vulnerabilities

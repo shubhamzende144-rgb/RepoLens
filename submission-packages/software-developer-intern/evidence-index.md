@@ -2,6 +2,8 @@
 
 ## Source and development history
 
+- Public repository: <https://github.com/shubhamzende144-rgb/RepoLens>
+- Live application: <https://repolens-sable.vercel.app>
 - [Authentication and API source](../../server/auth.js)
 - [MongoDB integration and isolation tests](../../server/database.integration.test.js)
 - [Code0-assisted development activity record](../../code0-qa-assessment/developer-activities.md)
@@ -22,6 +24,9 @@
 
 These are current assessment-run outcomes, not claims about the original
 Code0 development session.
+
+Sanitized captured output from the regression run is stored in
+[`verification-output.txt`](verification-output.txt).
 
 ## Local application screenshots
 

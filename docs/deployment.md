@@ -8,7 +8,8 @@ uses the Vercel origin; it does not depend on third-party cookies.
 ## Known production endpoints
 
 - Frontend: <https://repolens-sable.vercel.app>
-- Backend: <https://repolens-api-23b9.onrender.com>
+- Backend base URL: `https://repolens-api-23b9.onrender.com`
+- Backend health endpoint: <https://repolens-api-23b9.onrender.com/api/health>
 - The checked-in `client/vercel.json` currently rewrites `/api/*` to
   `https://repolens-api-23b9.onrender.com/api/:path*`.
 

@@ -5,12 +5,21 @@ tracking engineering issues in authenticated, per-account workspaces.
 
 ## Live application
 
+- Public GitHub repository: <https://github.com/shubhamzende144-rgb/RepoLens>
 - Website: <https://repolens-sable.vercel.app>
-- API: <https://repolens-api-23b9.onrender.com>
+- API base URL: `https://repolens-api-23b9.onrender.com`
+- API health endpoint: <https://repolens-api-23b9.onrender.com/api/health>
 
 The Vercel frontend proxies `/api/*` to the Render API. The URLs above are the
 production endpoints supplied for this assessment. The final assessment
 performed read-only HTTP checks; it did not deploy or change either service.
+
+## Technology stack
+
+- **MongoDB** — document database for accounts, repositories, and issues.
+- **Express.js** and **Node.js** — REST API and server runtime.
+- **React** — browser application, built and served during development with Vite.
+- **Mongoose** — MongoDB object modeling.
 
 ## Architecture
 
@@ -82,27 +91,19 @@ Results below were obtained in the isolated assessment worktree on
   guarantees.
 - Production browser workflows and production account isolation were not
   manually verified in this assessment.
+- The local Playwright workflow reloads after registration before signing out.
+  The logout handler does not explicitly reset the auth form mode, so logout
+  from a register-mode session without a reload remains unverified.
 - Free-tier providers may sleep, restrict networking, or change their terms.
 
 ## Code0-assisted development activities
 
-Existing Code0 task records, commits, source, and tests corroborate these five
-previously completed engineering activities. Original prompt transcripts were
-not retained, so this is source/commit-backed documentation rather than a
-claim that every individual edit is attributable to Code0:
-
-1. Reviewed and extended the existing RepoLens application for its 1.0 release
-   (`.code0/tasks/6b25a9f218b0984e77130a97.md`, commit `29568d7`).
-2. Added account registration, signed sessions, CSRF protection, and
-   per-account authorization (`server/auth.js`, `server/index.js`).
-3. Hardened repository/API validation and added backend regression and
-   integration coverage (`server/analyze.js`, `server/analyze.test.js`,
-   `server/database.integration.test.js`).
-4. Configured the Vercel same-origin API proxy and Render deployment settings
-   (`client/vercel.json`, `render.yaml`, commit `29275ff`).
-5. Improved responsive workspace styling and the authenticated browser workflow
-   (`client/src/style.css`, commit `94e8ee1`; `client/e2e/workspace.spec.js`,
-   commit `29568d7`).
+The Code0 task records, available local session-history summary, commits,
+source, and tests support five concrete activities. The session-history
+summary preserves the SameSite cookie diagnosis and fix details, but complete
+verbatim prompts were not retained. The linked activity record distinguishes
+task evidence from current independent verification and avoids attributing
+every individual code change to Code0.
 
 See the [activity evidence and verification limits](code0-qa-assessment/developer-activities.md).
 The separate [Code0 QA package](code0-qa-assessment/) preserves all 30 product
