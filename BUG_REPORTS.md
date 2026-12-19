@@ -1,8 +1,9 @@
 # RepoLens assessment bug report
 
-These reports describe defects observed in the checked-out implementation and
-the corresponding code changes. Automated and live MongoDB/GitHub checks
-verified the fixes where noted. Browser presentation remains unverified.
+These reports describe defects observed during earlier RepoLens development.
+The authentication finding (BUG-008) was resolved for RepoLens 1.0. The current
+assessment reran automated and live MongoDB/GitHub checks; production browser
+behavior and production account isolation remain unverified.
 
 | ID | Priority | Finding | Resolution | Verification |
 |---|---|---|---|---|
@@ -13,11 +14,10 @@ verified the fixes where noted. Browser presentation remains unverified.
 | BUG-005 | Medium | Issue titles could be edited through the API but there was no UI control to do so. | Add inline edit/save/cancel controls. | Frontend production build and Playwright issue-title edit flow passed. |
 | BUG-006 | Low | Client API handling assumed every response was valid JSON and used the server error value without a fallback. | Show an explicit invalid-response or status-based message for failed parsing/error responses. | Frontend production build passed; browser interaction not verified. |
 | BUG-007 | High | A server-side GitHub token could be used to analyze a private repository if a caller supplied its URL. | Reject repositories unless GitHub metadata explicitly marks them public. | Public metadata helper test and live public GitHub import passed. A private-repository response was not simulated. |
-| BUG-008 | High | API routes do not implement user authentication or authorization. | Not implemented: no assessment rubric requiring auth was found, and the application is a local single-user prototype. It binds to loopback by default; do not configure a network-facing `HOST` or deploy without an authentication design. | Live API runs locally. No authentication behavior is claimed. |
+| BUG-008 | High | Earlier implementation exposed API routes without user authentication or authorization. | Resolved in RepoLens 1.0 with account registration/login, signed sessions, CSRF checks, and account-scoped repository/issue access. | Current backend suite: 60/60 passed, including live cross-account isolation checks. Production isolation was not tested. |
 
 ## External blockers
 
-- BrowserOS was unavailable, but Playwright Chromium was installed and used;
-  desktop/mobile screenshots were captured.
-- Staged-file secret scan remains unperformed because the environment blocked
-  the requested check; no alternate scan was attempted.
+- BrowserOS could not initialize in the final assessment session, so no
+  production browser screenshots were captured. Local Playwright Chromium ran
+  successfully and generated current desktop/mobile screenshots.

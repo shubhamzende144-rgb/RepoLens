@@ -1,10 +1,11 @@
 # RepoLens QA test cases
 
-These checks were executed using the backend test suite and a real Playwright
-Chromium browser. Final results: 51 Node tests passed and one Playwright test
-passed. The 63 records below include individual assertions/observations from
-the two MongoDB integration tests and browser flow; each is labeled with its
-evidence source.
+The 63 rows below are an application-QA observation ledger from an earlier
+RepoLens run. They are not 63 independent runner tests, and their recorded
+`PASS` results were not all individually re-executed in the final assessment.
+The final assessment reran the current backend suite (60/60 passed) and one
+Playwright Chromium workflow (passed); current build, audit, and production
+smoke-check results are listed below.
 
 **Scope:** All 63 checks test the RepoLens application. CodeZero was used as the
 development workspace, but these results are not QA tests of CodeZero itself;
@@ -76,15 +77,22 @@ no separate CodeZero product test run is claimed.
 | QA-062 | Edit issue title and change status to Resolved through UI | PASS | `client/e2e/workspace.spec.js`; Playwright |
 | QA-063 | Delete issue through UI and confirm row disappears | PASS | `client/e2e/workspace.spec.js`; Playwright |
 
-## Additional verification
+## Final assessment verification (2026-12-19)
 
-- `cd client && npm install && npm run build`: PASS; Vite production build
-  generated 23 transformed modules; npm reported 0 vulnerabilities.
-- `cd server && npm install && npm test`: PASS; all 51 tests passed, including
-  live MongoDB persistence, GitHub import, and issue CRUD. npm reported 0
-  vulnerabilities after the Mongoose/driver upgrade.
-- Backend startup: PASS at `http://127.0.0.1:4000`; frontend startup: PASS at
-  `http://127.0.0.1:5175`.
-- `cd client && npm run test:e2e`: PASS; one Chromium desktop/mobile workflow
-  passed. It imported the public repo, exercised issue create/edit/status/delete,
-  and produced three genuine screenshots in `client/evidence/`.
+- `cd server && npm test`: PASS; 60 tests passed, including live MongoDB health,
+  public GitHub import, persistence, issue CRUD, and cross-account isolation.
+- `cd client && npm run build`: PASS; Vite transformed 23 modules.
+- `cd client && npm run test:e2e`: PASS; one local Chromium desktop/mobile
+  authenticated workflow passed and generated screenshots in `client/evidence/`.
+- `npm audit` in both `client/` and `server/`: PASS; zero vulnerabilities
+  reported for each dependency tree.
+- Production smoke checks: the Vercel frontend and its `/api/health` rewrite
+  returned HTTP 200; the Render API health response reported a connected
+  database. No production browser flow or production user-isolation test was
+  run.
+
+The Code0 product test package is separate:
+`code0-qa-assessment/test-cases.csv` preserves 30 Code0-specific cases. All 30
+are **Blocked** because the Code0 usage allowance was reported exhausted before
+execution. This is an environment limitation, not a confirmed product defect;
+RepoLens QA results do not replace Code0 product testing.

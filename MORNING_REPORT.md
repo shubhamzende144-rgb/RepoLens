@@ -1,5 +1,10 @@
 # RepoLens overnight assessment report
 
+> Historical snapshot from the earlier `code0/repolens-overnight-assessment`
+> branch. Its local-only/authentication and deployment statements predate the
+> RepoLens 1.0 release and are not current status. For current results, use
+> `ASSESSMENT_SUBMISSION_DRAFT.md`, the role-specific drafts, and `QA_TEST_CASES.md`.
+
 ## Workspace and repository
 
 - Root: `/Users/shubhamzende/Downloads/RepoLens`

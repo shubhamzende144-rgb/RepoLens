@@ -1,40 +1,51 @@
 # Software Test Engineer Intern — submission draft
 
-**Status:** Draft only; not submitted. The role's official test brief and
-scoring rubric were not present in the RepoLens checkout, so verify this draft
-against the assessor's instructions before use.
+**Status:** Prepared, not submitted. The official role brief, scoring rubric,
+and AI-use policy were not available in the repository; align this draft to
+those instructions before submission.
 
 ## Test approach
 
-RepoLens was assessed at unit/API, live integration, and browser levels. Test
-records and evidence sources are listed in `QA_TEST_CASES.md`; behavior defects
-and limitations are recorded in `BUG_REPORTS.md`.
+RepoLens was checked at backend unit/API, live integration, local browser, build,
+dependency-audit, and limited production endpoint levels. The separate Code0
+product test package is `code0-qa-assessment/`; its 30 test cases evaluate
+Code0, not RepoLens.
 
 ## Results
 
-- **63 documented QA observations:** 63 Pass, 0 Fail, 0 Blocked, 0 Not Run.
-- **Backend runner:** 51 Node tests passed, including validation, CORS, error
-  handling, MongoDB health, live public GitHub import, persistence, and issue
-  create/read/update/delete.
-- **Browser runner:** one Playwright Chromium test passed. It checked desktop
-  rendering, a 390px mobile viewport, repository import, issue creation,
-  title/status editing, and deletion.
-- **Build/security:** Vite production build succeeded; npm audit reported zero
-  vulnerabilities after pinning the MongoDB driver to 7.9.1.
-- **Visual evidence:** three genuine screenshots are stored in `client/evidence/`.
+- **Backend:** `npm test` passed **60/60** tests. Live integration coverage
+  exercised MongoDB health, public GitHub import, persistence, issue CRUD, and
+  account isolation, including denied cross-account reads and mutations.
+- **Frontend:** `npm run build` passed; Vite transformed 23 modules.
+- **Browser:** `npm run test:e2e` passed **1/1** local Chromium workflow. It
+  exercised registration, session persistence, import, issue create/edit/status
+  and delete, sign-out/sign-in, and desktop/mobile rendering.
+- **Dependency audits:** `npm audit` reported **0 vulnerabilities** for both
+  client and server.
+- **Production smoke checks:** the provided frontend and Vercel `/api/health`
+  rewrite returned HTTP 200; the backend health endpoint reported a connected
+  database. These read-only endpoint checks do not establish full production
+  functionality or isolation.
 
-## Coverage limits and release blockers
+Playwright captured local application evidence in `client/evidence/`, including
+desktop, mobile, and issue-tracker states. These are authentic local test
+screenshots, not production captures or screenshots of Code0.
 
-The 63-count covers only test cases with observed results; it does not mean all
-release gates passed. Browser checks use Playwright Chromium, not a manual
-cross-browser matrix. API authentication is absent and the application must
-remain local-only. The staged-file credential scan was blocked, so no release
-commit, push, or deployment was made. No deployment URL exists.
+## Code0-specific QA status
 
-## AI assistance
+All **30 Code0 product cases are Blocked** because the Code0 usage allowance
+was exhausted before execution. No Code0 product behavior was observed in this
+assessment run, no Code0 defect is confirmed, and RepoLens test results are not
+substituted for Code0 testing. See the Code0 QA package's environment report
+and regression ledger for the status and evidence limitations.
 
-AI assistance helped inspect the implementation, produce regression and browser
-tests, review security and dependency findings, and draft the QA record. Every
-reported result is based on actual test or build output. CodeZero was used as
-the development workspace, but the 63 checks test RepoLens, not CodeZero. No
-separate CodeZero product QA run or assessment submission is claimed.
+## Coverage limits and submission status
+
+The local Playwright workflow is automated and uses Chromium; no manual
+cross-browser matrix was run. Production was not exercised through a browser,
+and production user isolation was not tested. BrowserOS was unavailable in this
+session, and no production credentials or test accounts were used. No
+deployment or assessment submission was made.
+
+The official assessment rubric and AI-use policy must be obtained and reviewed
+before this draft can be considered submission-ready.

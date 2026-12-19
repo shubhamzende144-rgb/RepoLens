@@ -1,0 +1,26 @@
+Assessment area,Test IDs,Coverage notes,Status
+Installation,C0-001,Fresh install and launch; record version and errors,Blocked
+Configuration and permissions,C0-002,Review initial configuration and requested access,Blocked
+Onboarding and authentication,C0-003; C0-004; C0-005,"Sign-in, callback error, and persisted session",Blocked
+Repository selection and incorrect repository guard,C0-006,Explicit RepoLens selection and Mustard mismatch visibility,Blocked
+Repository indexing,C0-007,"Progress, terminal status, and index timestamp",Blocked
+Repository understanding,C0-008,Architecture summary with citations and inference distinction,Blocked
+File exploration and Git Tree,C0-009; C0-020,Open files and navigate tree accurately,Blocked
+Function understanding and Functions view,C0-010; C0-021,"Find known symbols, definitions, and references",Blocked
+Cross-file relationships,C0-011,Trace client API calls to server routes,Blocked
+Dependency investigation,C0-012,Compare declared dependencies without mixing transitive packages,Blocked
+API understanding,C0-013,Document routes and validation against source,Blocked
+Database schema understanding,C0-014,Explain current Repo and Issue schema accurately,Blocked
+Follow-up questions,C0-015,Resolve prior answer with source evidence,Blocked
+Response accuracy,C0-016,Cite README statement and check against source,Blocked
+Response consistency,C0-017,Repeat factual question and compare answers,Blocked
+Missing files and invalid inputs,C0-018; C0-019,No hallucination; clarify ambiguous prompts,Blocked
+Tasks view,C0-022,Inspect live task metadata without changing state,Blocked
+Graph view,C0-023,Check graph edges and inferred/confirmed distinction,Blocked
+Provider switching,C0-024,Use only configured providers and record their state,Blocked
+Quota error handling,C0-025,Observe natural error; do not exhaust/bypass quota,Blocked
+MCP connectivity,C0-026,Distinguish provider/MCP issue from built-in file reading,Blocked
+Authentication recovery,C0-027,Retest after legitimate auth refresh,Blocked
+Session management,C0-028,Check session selection and context isolation,Blocked
+Performance and reliability,C0-029,Measure ordinary operations under recorded conditions,Blocked
+Usability and regression,C0-030,Smoke-test navigation and repository identity,Blocked

@@ -1,18 +1,31 @@
-# RepoLens 1.0 Free-Tier Deployment Preparation
+# RepoLens 1.0 Deployment
 
 This deployment uses a Vercel static React client, a Render Express API, and
 MongoDB Atlas. Authentication uses an HttpOnly, Secure, SameSite=Lax session
 cookie. The Vercel `/api/*` rewrite proxies requests to Render so the browser
 uses the Vercel origin; it does not depend on third-party cookies.
 
+## Known production endpoints
+
+- Frontend: <https://repolens-sable.vercel.app>
+- Backend: <https://repolens-api-23b9.onrender.com>
+- The checked-in `client/vercel.json` currently rewrites `/api/*` to
+  `https://repolens-api-23b9.onrender.com/api/:path*`.
+
+These are the production URLs supplied for this assessment. The assessment
+performed read-only availability and health checks only; it did not deploy or
+change either service. See the submission drafts for the exact check results
+and limits.
+
 ## Status and safety
 
-The configuration is prepared, not deployed. No Atlas, Render, or Vercel
-credentials are stored in this repository. Do not expose the Render service
-until `MONGODB_URI`, a random `SESSION_SECRET` (at least 32 bytes), and the
-exact HTTPS Vercel origin are configured. The API refuses production startup
-without valid required settings. `/api/health` is intentionally public and
-reveals only database readiness; data routes require an authenticated account.
+The deployment configuration is checked in and the endpoints above are
+identified as production. No Atlas, Render, or Vercel credentials are stored
+in this repository. Do not expose a new or replacement Render service until
+`MONGODB_URI`, a random `SESSION_SECRET` (at least 32 bytes), and the exact
+HTTPS Vercel origin are configured. The API refuses production startup without
+valid required settings. `/api/health` is intentionally public and reveals
+only database readiness; data routes require an authenticated account.
 
 ## MongoDB Atlas
 
@@ -51,12 +64,12 @@ reveals only database readiness; data routes require an authenticated account.
    `client`. Use the default Vite build command `npm run build` and output
    directory `dist`.
 2. The checked-in `client/vercel.json` rewrites `/api/*` to
-   `https://repolens-api.onrender.com/api/*`. If Render assigns another service
-   hostname, update this destination and verify the configured Render service
-   name/hostname before deployment.
+   `https://repolens-api-23b9.onrender.com/api/:path*`. If Render assigns
+   another service hostname, update this destination and verify the configured
+   Render service name/hostname before deployment.
 3. Set Render `CLIENT_ORIGIN` to the exact Vercel production domain (for example
-   the assigned `https://<project>.vercel.app`). Add a separate exact origin
-   only if a verified preview origin is intentionally needed.
+   `https://repolens-sable.vercel.app`). Add a separate exact origin only if a
+   verified preview origin is intentionally needed.
 4. Redeploy Vercel and verify the `/api/health` rewrite, sign-up/login, cookie
    persistence, CSRF-protected issue writes, logout, and two-user isolation
    through the Vercel origin. Browser requests should be same-origin to Vercel;
@@ -95,15 +108,17 @@ reveals only database readiness; data routes require an authenticated account.
   proxied requests, allowed-origin checks, CSRF rejection and success, and
   isolation between two separately registered users before public use.
 
-## Manual account actions and current blockers
+## Production verification limits
 
-- An account owner must create/configure free Atlas, Render, and Vercel
-  resources, set secrets privately, and confirm the assigned Vercel and Render
-  hostnames. No credentials were available to perform these account actions.
-- The Render service hostname and Vercel project origin are not yet confirmed.
-- Atlas network access policy requires owner review, especially if free Render
-  requires `0.0.0.0/0`.
-- Production cookie, CSRF, and proxy behavior still requires live deployment
-  verification. This document and configuration alone are not a production
-  readiness claim.
+The assessment confirmed the supplied frontend and Render hostnames and
+performed read-only HTTP checks on 2026-12-19: the frontend and its Vercel
+`/api/health` rewrite returned HTTP 200, and the health body reported a
+connected database. No deployment or production data change was performed.
+
+These checks do not verify production registration/login, cookie attributes,
+CSRF handling, issue writes, or isolation between production accounts.
+Browser-based production verification was unavailable in this session. The
+owner should separately review private provider settings, including Atlas
+network access and the exact Render `CLIENT_ORIGIN`, before making any
+configuration changes.
 

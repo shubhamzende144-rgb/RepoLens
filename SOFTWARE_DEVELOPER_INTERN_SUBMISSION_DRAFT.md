@@ -1,50 +1,61 @@
 # Software Developer Intern — submission draft
 
-**Status:** Draft only; not submitted. The role's official assessment brief and
-scoring rubric were not present in the RepoLens checkout, so confirm this draft
-against the assessor's instructions before use.
+**Status:** Prepared, not submitted. The official role brief, scoring rubric,
+and AI-use policy were not available in the repository; align this draft to
+those instructions before submission.
 
 ## Project
 
-RepoLens is a local MERN application for analyzing public GitHub repositories
-and tracking engineering issues. The React/Vite client uses an Express API,
-MongoDB persistence, and GitHub's public API. The service binds to loopback by
-default and does not execute repository code.
+RepoLens is a MERN workspace for exploring public GitHub repositories and
+tracking engineering issues in authenticated, per-account workspaces. The
+React/Vite frontend uses an Express/Mongoose API, MongoDB, and GitHub's public
+API. It does not execute repository code.
 
 ## Engineering work
 
-- Improved repository URL and GitHub response validation, error reporting,
-  database health checks, CORS allow-listing, and issue request validation.
-- Rejected repositories unless GitHub metadata explicitly marks them public.
-- Reworked the UI for responsive and accessible use, with useful loading,
-  empty, and error states; added issue-title editing.
-- Upgraded Mongoose to 9.13.6 and pinned the MongoDB driver to 7.9.1 to resolve
-  the two prior critical dependency advisories. The final npm audit reported
-  zero vulnerabilities.
-- Configured local MongoDB through an ignored `.env` file; no database
-  credentials were used.
+- Implemented account registration and login, salted password hashing, signed
+  sessions, HttpOnly cookies, CSRF checks, and per-account data ownership.
+- Hardened public-repository URL/metadata validation and API input handling;
+  made database health and failure responses explicit.
+- Built responsive repository analysis and issue workflows, including issue
+  create/edit/status/delete and sign-out/sign-in recovery.
+- Configured the Vercel same-origin `/api/*` rewrite to the current Render API
+  hostname; deployment settings and safe secret handling are documented.
 
-## Verification
+## Verification completed in this assessment
 
-- Backend: 51 Node tests passed, including live MongoDB health, public GitHub
-  import, persistence, and issue CRUD integration coverage.
-- Frontend: Vite production build succeeded (23 modules).
-- Browser: one Playwright Chromium flow passed on desktop and a 390px mobile
-  viewport. Screenshots are in `client/evidence/`.
-- The QA ledger contains 63 observed checks: 63 Pass, 0 Fail, 0 Blocked, 0 Not
-  Run. This count covers listed test cases, not untested release/security gates.
+- Backend: **60/60 tests passed**, including MongoDB/GitHub integration,
+  registration/login, repository and issue persistence, and assertions that a
+  second account cannot list, read, update, or delete another account's data.
+- Frontend: Vite production build **passed** (23 modules transformed).
+- Playwright: **1/1 workflow passed** in local Chromium. It covered account
+  creation, session persistence, public repository import, issue lifecycle,
+  sign-out/sign-in, desktop rendering, and a 390px mobile viewport.
+- Dependency security: `npm audit` reported **0 vulnerabilities** for both
+  `client` and `server`.
+- Production probes: frontend and Vercel `/api/health` rewrite returned HTTP
+  200; the backend health endpoint reported
+  `{"ok":true,"database":"connected"}`. This was a read-only check, not a full
+  production browser or account-isolation test.
 
-## Limitations and release status
+Fresh local Playwright screenshots are in `client/evidence/`:
+`repolens-secure-desktop.png`, `repolens-secure-mobile.png`, and
+`repolens-secure-issue-tracker.png`. They depict the local test environment;
+they are not production or Code0 screenshots.
 
-The application has no API authentication and is intended only for local,
-single-user use. It was not pushed or deployed. A staged-file credential scan
-was blocked by the environment, so no release commit was made. The official
-assessment requirements and AI-use policy were not available locally.
+## Code0 evidence and limits
 
-## AI assistance
+Prior Code0-assisted engineering activities are documented in
+[`code0-qa-assessment/developer-activities.md`](code0-qa-assessment/developer-activities.md)
+with references to existing task records, commits, source, and test artifacts.
+The separate 30-case Code0 product QA package is preserved in
+[`code0-qa-assessment/`](code0-qa-assessment/); every case is **Blocked** because
+the Code0 usage allowance was reported exhausted before those tests could be
+run. This is an environment limitation, not a confirmed product defect. The
+RepoLens tests above do not substitute for Code0 product testing.
 
-AI assistance was used to inspect and modify code, add tests/documentation, and
-review the dependency and API security changes. All reported test outcomes and
-screenshots are from actual local runs. CodeZero was used as the development
-workspace; the QA ledger is application testing, not testing of CodeZero itself.
-No assessment was submitted.
+## Release status
+
+Production endpoints are documented in [docs/deployment.md](docs/deployment.md).
+This assessment did not deploy, change production, or submit an application.
+The role rubric and AI-use policy still need review before this draft is final.
